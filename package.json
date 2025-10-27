@@ -1,0 +1,59 @@
+{
+  "name": "unified-ai-cli",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Unified multi-model AI CLI supporting Gemini, Qwen, Claude, Codex, and Droid",
+  "main": "src/cli.ts",
+  "bin": {
+    "unified-ai": "./dist/unified-ai"
+  },
+  "scripts": {
+    "dev": "bun run src/cli.ts",
+    "build": "bun build --compile --minify ./src/cli.ts --outfile dist/unified-ai",
+    "build:all": "npm run build:macos && npm run build:linux && npm run build:windows",
+    "build:macos": "bun build --compile --minify --target=bun-darwin-arm64 ./src/cli.ts --outfile dist/unified-ai-macos-arm64",
+    "build:linux": "bun build --compile --minify --target=bun-linux-x64 ./src/cli.ts --outfile dist/unified-ai-linux-x64",
+    "build:windows": "bun build --compile --minify --target=bun-windows-x64 ./src/cli.ts --outfile dist/unified-ai-windows-x64.exe",
+    "test": "bun test",
+    "test:watch": "bun test --watch",
+    "test:coverage": "bun test --coverage",
+    "test:unit": "bun test test/unit",
+    "test:integration": "bun test test/integration",
+    "test:e2e": "bun test test/e2e",
+    "lint": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\""
+  },
+  "keywords": [
+    "ai",
+    "cli",
+    "gemini",
+    "claude",
+    "openai",
+    "qwen",
+    "llm",
+    "multi-model"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.25.0",
+    "openai": "^4.47.0",
+    "commander": "^11.1.0",
+    "chalk": "^5.3.0",
+    "ora": "^7.0.1",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^20.12.12",
+    "@typescript-eslint/eslint-plugin": "^6.21.0",
+    "@typescript-eslint/parser": "^6.21.0",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5",
+    "typescript": "^5.4.5"
+  },
+  "engines": {
+    "bun": ">=1.1.0"
+  }
+}
