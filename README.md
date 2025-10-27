@@ -1,20 +1,32 @@
 # Unified AI CLI
 
-A powerful command-line interface for interacting with multiple AI providers through a single, unified interface.
+A unified command-line interface that orchestrates multiple AI CLI tools (Claude, Codex, Droid, Gemini, Qwen) with persistent session management and cross-provider context switching.
+
+**Instead of managing multiple CLI tools separately, use Unified AI CLI to:**
+- Switch between providers without re-typing context
+- Maintain persistent conversation history across all providers
+- Get the best of each tool in one interface
+- Seamlessly continue conversations with different AI models
 
 ## 🚀 Features
 
-- **Multi-Provider Support**: Gemini, Qwen, Claude, Codex (OpenAI), and Droid
-- **Streaming Responses**: Real-time streaming from all providers
-- **Session Management**: Persistent conversation history with SQLite
-- **Smart Routing**: Cost-based, capability-based, and performance-based routing
-- **Configuration Management**: Layered config (env vars → YAML → defaults)
+- **Multi-Provider Support**: Wraps official CLIs for Claude, Codex (OpenAI), Droid (Factory), Gemini (Google), and Qwen (Alibaba)
+- **Unified Session Management**: Persistent conversation history with SQLite
+- **Provider Switching**: Continue conversations with different providers mid-session
+- **Streaming Support**: Real-time output streaming for supported providers
+- **Context Replay**: Automatic context formatting when switching providers
 - **Built with Bun**: Fast startup, single binary distribution
+- **Graceful Fallback**: Works with whatever provider CLIs are installed
 
 ## 📋 Prerequisites
 
 - [Bun](https://bun.sh) >= 1.1.0
-- API keys for desired providers (Gemini, Claude, OpenAI, etc.)
+- At least one AI provider CLI installed:
+  - **Claude**: Anthropic's official `claude` CLI
+  - **Codex**: `npm install -g @openai/codex` or `brew install codex`
+  - **Droid**: Factory.ai's `droid` CLI
+  - **Gemini**: `npm install -g @google/gemini-cli`
+  - **Qwen**: `npm install -g @qwen-code/qwen-code`
 
 ## 🛠️ Installation
 
@@ -28,11 +40,10 @@ cd unified-ai-cli
 # Install dependencies
 bun install
 
-# Copy environment variables
-cp .env.example .env
+# Install at least one provider CLI (see Prerequisites above)
 
-# Edit .env and add your API keys
-nano .env
+# Check available providers
+bun run dev providers check
 
 # Run in development mode
 bun run dev chat "Hello, AI!"
@@ -56,57 +67,83 @@ bun run build:all
 ### Basic Chat
 
 ```bash
-# Use default provider (Gemini)
+# Use default provider
 unified-ai chat "Explain quantum computing"
 
 # Specify provider
-unified-ai chat "Write a poem" --provider claude
+unified-ai chat "Write a Python function" --provider codex
 
-# Stream response
+# Stream response (if provider supports it)
 unified-ai chat "Tell me a story" --stream
 ```
 
 ### Session Management
 
 ```bash
-# Start a new session
-unified-ai session new --name "My Project"
+# Create a new session
+unified-ai session new --name "my-project"
 
-# List sessions
+# List all sessions
 unified-ai session list
 
-# Continue previous session
-unified-ai session resume <session-id>
+# Chat within a session
+unified-ai chat "How do I structure a REST API?" --session my-project
+
+# Continue the same conversation
+unified-ai chat "Now add authentication" --session my-project
+
+# Switch provider mid-conversation
+unified-ai chat "Explain that differently" --session my-project --provider gemini
+
+# Delete session
+unified-ai session delete my-project
+```
+
+### Provider Management
+
+```bash
+# Check which provider CLIs are installed
+unified-ai providers check
+
+# List available providers
+unified-ai providers list
+
+# Set default provider
+unified-ai config set default-provider gemini
+
+# View configuration
+unified-ai config show
 ```
 
 ### Configuration
 
-Create `.unified-ai.yaml` in your project or `~/.config/unified-ai/config.yaml`:
+Create `~/.config/unified-ai/config.yaml` or `.unified-ai.yaml` in your project:
 
 ```yaml
+routing:
+  defaultProvider: claude
+  strategy: manual  # or cost-based, capability-based
+
 providers:
-  gemini:
-    enabled: true
-    model: gemini-2.0-flash-exp
-    max_tokens: 8192
-    temperature: 0.7
-  
   claude:
     enabled: true
-    model: claude-sonnet-4-20250514
-    max_tokens: 8192
-
-routing:
-  strategy: cost-based
-  prefer_free_tier: true
-  fallback_order:
-    - gemini
-    - qwen
-    - claude
+    priority: 1
+  codex:
+    enabled: true
+    priority: 2
+  gemini:
+    enabled: true
+    priority: 3
+  qwen:
+    enabled: true
+    priority: 4
+  droid:
+    enabled: true
+    priority: 5
 
 session:
-  auto_save: true
-  history_limit: 100
+  autoSave: true
+  maxHistory: 100
 ```
 
 ## 🧪 Testing
@@ -127,29 +164,48 @@ bun test:watch
 bun test:coverage
 ```
 
+## 🏗️ Architecture
+
+This is a **CLI orchestrator**, not an API wrapper. Instead of making HTTP calls to provider APIs, we:
+
+1. **Detect** installed provider CLIs
+2. **Spawn** the appropriate CLI as a subprocess
+3. **Capture** and stream output
+4. **Store** conversations in unified SQLite database
+5. **Replay** context when switching providers
+
+**Benefits:**
+- No API key management (authentication handled by individual CLIs)
+- Works offline with local CLI tools
+- Lower maintenance (rely on official CLI stability)
+- No rate limiting conflicts
+- Flexible and composable
+
+See [Architecture Guide](./Docs/planning/Bun-First%20Implementation%20Plan.md) for detailed system design.
+
 ## 📚 Project Status
 
-**Current Phase**: Phase 0 - PoC & Validation  
+**Current Phase**: Phase 0 - PoC & Setup  
 **Status**: In Development  
-**Version**: 0.1.0
+**Version**: 0.1.0  
+**Timeline**: 19 weeks to v1.0
 
-See [TASK_BREAKDOWN.md](./Docs/TASK_BREAKDOWN.md) for detailed development plan.
+See [Implementation Plan](./Docs/planning/Bun-First%20Implementation%20Plan.md) for roadmap.
+
+## 📂 Documentation
+
+- [Implementation Plan](./Docs/planning/Bun-First%20Implementation%20Plan.md) - Full architecture and timeline
+- [Provider Guide](./Docs/) - How to set up each provider CLI
+- [Configuration Reference](./Docs/) - All configuration options
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please read our contributing guidelines before submitting PRs.
+Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) before submitting PRs.
 
 ## 📄 License
 
 MIT License - see LICENSE file for details
 
-## 🔗 Resources
-
-- [Documentation](./Docs/)
-- [Architecture Design](./Docs/Architecture%20Design%20and%20Technology%20Stack%20Selection.md)
-- [Implementation Plan](./Docs/Bun-First%20Implementation%20Plan.md)
-- [Task Breakdown](./Docs/TASK_BREAKDOWN.md)
-
 ---
 
-**Note**: This project is in early development. APIs and features may change.
+**Note**: This project is in early development. Architecture and features may evolve.
