@@ -1,19 +1,19 @@
 {
-  "name": "unified-ai-cli",
+  "name": "atum-cli",
   "version": "0.1.0",
   "type": "module",
-  "description": "Unified multi-model AI CLI supporting Gemini, Qwen, Claude, Codex, and Droid",
+  "description": "Atum - AI Orchestrator CLI. Unified interface for Claude, Codex, Droid, Gemini & Qwen providers",
   "main": "src/cli.ts",
   "bin": {
-    "unified-ai": "./dist/unified-ai"
+    "atum": "./dist/atum"
   },
   "scripts": {
     "dev": "bun run src/cli.ts",
-    "build": "bun build --compile --minify ./src/cli.ts --outfile dist/unified-ai",
+    "build": "bun build --compile --minify ./src/cli.ts --outfile dist/atum",
     "build:all": "npm run build:macos && npm run build:linux && npm run build:windows",
-    "build:macos": "bun build --compile --minify --target=bun-darwin-arm64 ./src/cli.ts --outfile dist/unified-ai-macos-arm64",
-    "build:linux": "bun build --compile --minify --target=bun-linux-x64 ./src/cli.ts --outfile dist/unified-ai-linux-x64",
-    "build:windows": "bun build --compile --minify --target=bun-windows-x64 ./src/cli.ts --outfile dist/unified-ai-windows-x64.exe",
+    "build:macos": "bun build --compile --minify --target=bun-darwin-arm64 ./src/cli.ts --outfile dist/atum-macos-arm64",
+    "build:linux": "bun build --compile --minify --target=bun-linux-x64 ./src/cli.ts --outfile dist/atum-linux-x64",
+    "build:windows": "bun build --compile --minify --target=bun-windows-x64 ./src/cli.ts --outfile dist/atum-windows-x64.exe",
     "test": "bun test",
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --coverage",

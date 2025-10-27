@@ -1,8 +1,8 @@
-# Unified AI CLI
+# Atum - AI Orchestrator CLI
 
-A unified command-line interface that orchestrates multiple AI CLI tools (Claude, Codex, Droid, Gemini, Qwen) with persistent session management and cross-provider context switching.
+**Atum** - A powerful AI orchestrator that unifies multiple AI provider CLIs (Claude, Codex, Droid, Gemini, Qwen) into one seamless command-line experience.
 
-**Instead of managing multiple CLI tools separately, use Unified AI CLI to:**
+**Instead of managing multiple CLI tools separately, use Atum to:**
 - Switch between providers without re-typing context
 - Maintain persistent conversation history across all providers
 - Get the best of each tool in one interface
@@ -34,8 +34,8 @@ A unified command-line interface that orchestrates multiple AI CLI tools (Claude
 
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd unified-ai-cli
+git clone https://github.com/Mirzabaig313/Atum-CLI.git
+cd Atum-CLI
 
 # Install dependencies
 bun install
@@ -68,56 +68,56 @@ bun run build:all
 
 ```bash
 # Use default provider
-unified-ai chat "Explain quantum computing"
+atum chat "Explain quantum computing"
 
 # Specify provider
-unified-ai chat "Write a Python function" --provider codex
+atum chat "Write a Python function" --provider codex
 
 # Stream response (if provider supports it)
-unified-ai chat "Tell me a story" --stream
+atum chat "Tell me a story" --stream
 ```
 
 ### Session Management
 
 ```bash
 # Create a new session
-unified-ai session new --name "my-project"
+atum session new --name "my-project"
 
 # List all sessions
-unified-ai session list
+atum session list
 
 # Chat within a session
-unified-ai chat "How do I structure a REST API?" --session my-project
+atum chat "How do I structure a REST API?" --session my-project
 
 # Continue the same conversation
-unified-ai chat "Now add authentication" --session my-project
+atum chat "Now add authentication" --session my-project
 
 # Switch provider mid-conversation
-unified-ai chat "Explain that differently" --session my-project --provider gemini
+atum chat "Explain that differently" --session my-project --provider gemini
 
 # Delete session
-unified-ai session delete my-project
+atum session delete my-project
 ```
 
 ### Provider Management
 
 ```bash
 # Check which provider CLIs are installed
-unified-ai providers check
+atum providers check
 
 # List available providers
-unified-ai providers list
+atum providers list
 
 # Set default provider
-unified-ai config set default-provider gemini
+atum config set default-provider gemini
 
 # View configuration
-unified-ai config show
+atum config show
 ```
 
 ### Configuration
 
-Create `~/.config/unified-ai/config.yaml` or `.unified-ai.yaml` in your project:
+Create `~/.config/atum/config.yaml` or `.atum.yaml` in your project:
 
 ```yaml
 routing:

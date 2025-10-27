@@ -7,8 +7,8 @@ import { ProviderOrchestrator } from './orchestrator';
 const program = new Command();
 
 program
-  .name('unified-ai')
-  .description('Unified CLI orchestrator for multiple AI providers')
+  .name('atum')
+  .description('Atum - AI Orchestrator CLI for multiple AI providers')
   .version('0.1.0');
 
 // Initialize orchestrator globally

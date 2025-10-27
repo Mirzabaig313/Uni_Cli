@@ -1,5 +1,5 @@
 # Contributing Guide
-## Unified AI CLI - Contribution Guidelines
+## Atum - AI Orchestrator CLI - Contribution Guidelines
 
 **Version:** 1.0.0  
 **Last Updated:** October 27, 2025
@@ -21,7 +21,7 @@
 
 ## Getting Started
 
-Thank you for considering contributing to Unified AI CLI! We welcome contributions from everyone.
+Thank you for considering contributing to Atum-CLI! We welcome contributions from everyone.
 
 ### Ways to Contribute
 
@@ -54,11 +54,11 @@ Thank you for considering contributing to Unified AI CLI! We welcome contributio
 
 ```bash
 # Fork repository on GitHub, then:
-git clone https://github.com/YOUR_USERNAME/unified-ai-cli.git
-cd unified-ai-cli
+git clone https://github.com/YOUR_USERNAME/Atum-CLI.git
+cd Atum-CLI
 
 # Add upstream remote
-git remote add upstream https://github.com/yourorg/unified-ai-cli.git
+git remote add upstream https://github.com/Mirzabaig313/Atum-CLI.git
 ```
 
 ### Install Dependencies
@@ -68,7 +68,7 @@ git remote add upstream https://github.com/yourorg/unified-ai-cli.git
 bun install
 
 # Verify installation
-bun run dev --version
+atum --version
 ```
 
 ### Environment Setup
@@ -105,6 +105,10 @@ bun run lint
 
 # Format code
 bun run format
+
+# Try the CLI
+atum chat "your prompt here"
+atum providers check
 ```
 
 ---
@@ -398,8 +402,8 @@ bun run format
 
 git commit -m "feat(gemini): add streaming support"
 git commit -m "fix(cli): resolve argument parsing bug"
-git commit -m "docs(api): update provider documentation"
-git commit -m "test(router): add unit tests for routing"
+git commit -m "docs(providers): update provider documentation"
+git commit -m "test(orchestrator): add unit tests for orchestration"
 ```
 
 **Types:**
@@ -567,7 +571,7 @@ Docs/
 Send a simple message:
 
 \`\`\`bash
-unified-ai chat "Hello" --provider gemini
+atum chat "Hello" --provider gemini
 \`\`\`
 
 ### Advanced Usage
@@ -575,11 +579,9 @@ unified-ai chat "Hello" --provider gemini
 Stream responses with custom settings:
 
 \`\`\`bash
-unified-ai chat "Tell a story" \\
+atum chat "Tell a story" \\
   --provider gemini \\
-  --stream \\
-  --temperature 0.9 \\
-  --max-tokens 2048
+  --stream
 \`\`\`
 
 ### Troubleshooting
@@ -620,17 +622,17 @@ Violations may result in:
 2. **Temporary Ban:** Repeated offenses
 3. **Permanent Ban:** Serious or repeated violations
 
-**Report violations to:** conduct@unified-ai-cli.dev
+**Report violations to:** conduct@atum-cli.dev
 
 ### Getting Help
 
 **Questions?**
-- 💬 **Discord:** [Join our server](https://discord.gg/unified-ai)
-- 💡 **Discussions:** [GitHub Discussions](https://github.com/yourorg/unified-ai-cli/discussions)
-- 📧 **Email:** support@unified-ai-cli.dev
+- 💬 **Discord:** [Join our server](https://discord.gg/atum-cli)
+- 💡 **Discussions:** [GitHub Discussions](https://github.com/Mirzabaig313/Atum-CLI/discussions)
+- 📧 **Email:** support@atum-cli.dev
 
 **Found a bug?**
-- 🐛 **Issues:** [GitHub Issues](https://github.com/yourorg/unified-ai-cli/issues)
+- 🐛 **Issues:** [GitHub Issues](https://github.com/Mirzabaig313/Atum-CLI/issues)
 
 ---
 
@@ -708,9 +710,9 @@ Outstanding contributors may receive:
 
 Still have questions? We're here to help!
 
-- 💬 [Discord Community](https://discord.gg/unified-ai)
-- 💡 [GitHub Discussions](https://github.com/yourorg/unified-ai-cli/discussions)
-- 📧 [Email Us](mailto:support@unified-ai-cli.dev)
+- 💬 [Discord Community](https://discord.gg/atum-cli)
+- 💡 [GitHub Discussions](https://github.com/Mirzabaig313/Atum-CLI/discussions)
+- 📧 [Email Us](mailto:support@atum-cli.dev)
 
 ---
 

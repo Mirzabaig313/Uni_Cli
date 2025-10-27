@@ -10,6 +10,9 @@ import { DroidAdapter } from './adapters/droid';
 import { GeminiAdapter } from './adapters/gemini';
 import { QwenAdapter } from './adapters/qwen';
 import { SessionManager } from './session';
+import { ConfigManager } from './config';
+import { getLogger, Logger } from './logger';
+import { UnifiedError, ErrorType, handleProviderError, retryWithBackoff, withTimeout } from './errors';
 
 export interface OrchestrationOptions {
   prompt: string;
@@ -30,12 +33,24 @@ export class ProviderOrchestrator {
   private detector: CLIDetector;
   private subprocess: SubprocessManager;
   private sessionManager: SessionManager;
+  private config: ConfigManager;
+  private logger: Logger;
   private availableProviders: Map<string, ProviderInfo> = new Map();
 
-  constructor(sessionDbPath?: string) {
+  constructor(sessionDbPath?: string, config?: ConfigManager) {
     this.detector = new CLIDetector();
     this.subprocess = new SubprocessManager();
     this.sessionManager = new SessionManager(sessionDbPath);
+    this.config = config || new ConfigManager();
+    
+    const loggingConfig = this.config.getLogging();
+    this.logger = getLogger({
+      level: loggingConfig.level,
+      format: loggingConfig.format,
+      colorize: loggingConfig.colorize,
+    });
+
+    this.logger.debug('Initializing ProviderOrchestrator');
 
     // Initialize all adapters
     this.adapters.set('claude', new ClaudeAdapter());
@@ -49,11 +64,19 @@ export class ProviderOrchestrator {
    * Initialize: detect available providers
    */
   async init(): Promise<void> {
-    const providers = await this.detector.detectAll();
-    for (const provider of providers) {
-      if (provider.installed) {
-        this.availableProviders.set(provider.name, provider);
+    this.logger.debug('Detecting available providers');
+    try {
+      const providers = await this.detector.detectAll();
+      for (const provider of providers) {
+        if (provider.installed) {
+          this.availableProviders.set(provider.name, provider);
+          this.logger.info(`Provider available: ${provider.name}`, { version: provider.version });
+        }
       }
+      this.logger.info(`Initialization complete. Found ${this.availableProviders.size} provider(s)`);
+    } catch (error) {
+      this.logger.error('Failed to initialize orchestrator', error as Error);
+      throw error;
     }
   }
 
@@ -69,72 +92,113 @@ export class ProviderOrchestrator {
    */
   async execute(options: OrchestrationOptions): Promise<OrchestrationResult> {
     const startTime = Date.now();
+    this.logger.debug('Starting execution', { prompt: options.prompt.slice(0, 50), provider: options.provider });
 
-    // Load session if provided
-    let sessionContext: Message[] | undefined;
-    if (options.sessionId) {
-      const session = this.sessionManager.getSession(options.sessionId);
-      if (session) {
+    try {
+      // Load session if provided
+      let sessionContext: Message[] | undefined;
+      if (options.sessionId) {
+        const session = this.sessionManager.getSession(options.sessionId);
+        if (!session) {
+          throw new UnifiedError(
+            ErrorType.SESSION_NOT_FOUND,
+            `Session ${options.sessionId} not found`,
+            false,
+            { sessionId: options.sessionId }
+          );
+        }
         sessionContext = session.messages;
       }
-    }
 
-    // Select provider
-    const provider = options.provider || this.selectDefaultProvider();
-    if (!provider) {
-      throw new Error('No provider specified and none available');
-    }
+      // Select provider
+      const provider = options.provider || this.selectDefaultProvider();
+      if (!provider) {
+        throw new UnifiedError(
+          ErrorType.PROVIDER_NOT_FOUND,
+          'No provider specified and none available',
+          false
+        );
+      }
 
-    if (!this.availableProviders.has(provider)) {
-      throw new Error(`Provider ${provider} not available`);
-    }
+      if (!this.availableProviders.has(provider)) {
+        throw new UnifiedError(
+          ErrorType.PROVIDER_UNAVAILABLE,
+          `Provider ${provider} is not available`,
+          false,
+          { provider }
+        );
+      }
 
-    // Get adapter
-    const adapter = this.adapters.get(provider);
-    if (!adapter) {
-      throw new Error(`No adapter for provider ${provider}`);
-    }
+      // Get adapter
+      const adapter = this.adapters.get(provider);
+      if (!adapter) {
+        throw new UnifiedError(
+          ErrorType.PROVIDER_NOT_FOUND,
+          `No adapter for provider ${provider}`,
+          false,
+          { provider }
+        );
+      }
 
-    // Format command
-    const args = adapter.formatCommand(options.prompt, sessionContext);
+      // Format command
+      const args = adapter.formatCommand(options.prompt, sessionContext);
 
-    // Execute
-    const result = await this.subprocess.execute({
-      command: adapter.command,
-      args,
-    });
-
-    if (!result.success) {
-      throw new Error(
-        `Provider ${provider} failed: ${result.stderr || result.stdout}`
+      // Execute with retry and timeout
+      const result = await retryWithBackoff(
+        () => withTimeout(
+          this.subprocess.execute({
+            command: adapter.command,
+            args,
+          }),
+          30000 // 30 second timeout
+        ),
+        {
+          maxAttempts: 2,
+          initialDelayMs: 100,
+          onRetry: (attempt, error) => {
+            this.logger.warn(`Retrying execution (attempt ${attempt})`, { provider, error: error.message });
+          },
+        }
       );
-    }
 
-    // Parse response
-    const content = adapter.parseResponse(result.stdout);
-    const latency = Date.now() - startTime;
+      if (!result.success) {
+        const error = new Error(`${result.stderr || result.stdout}`);
+        const unifiedError = handleProviderError(error, provider);
+        this.logger.error('Provider execution failed', { provider, error: unifiedError });
+        throw unifiedError;
+      }
 
-    // Update session if provided
-    if (options.sessionId) {
-      this.sessionManager.addMessage(options.sessionId, {
-        role: 'user',
-        content: options.prompt,
-        provider,
-      });
+      // Parse response
+      const content = adapter.parseResponse(result.stdout);
+      const latency = Date.now() - startTime;
 
-      this.sessionManager.addMessage(options.sessionId, {
-        role: 'assistant',
+      // Update session if provided
+      if (options.sessionId) {
+        this.sessionManager.addMessage(options.sessionId, {
+          role: 'user',
+          content: options.prompt,
+          provider,
+        });
+
+        this.sessionManager.addMessage(options.sessionId, {
+          role: 'assistant',
+          content,
+          provider,
+        });
+      }
+
+      this.logger.info('Execution complete', { provider, latency });
+
+      return {
         content,
         provider,
-      });
+        timestamp: Date.now(),
+        latency,
+      };
+    } catch (error) {
+      this.logger.error('Execution failed', error as Error);
+      throw error;
     }
-
-    return {
-      content,
-      provider,
-      timestamp: Date.now(),
-      latency,
-    };
   }
 
   /**
@@ -252,6 +316,22 @@ export class ProviderOrchestrator {
    * Close and cleanup
    */
   close(): void {
+    this.logger.debug('Closing orchestrator');
     this.sessionManager.close();
+    this.logger.close();
+  }
+
+  /**
+   * Get config manager
+   */
+  getConfig(): ConfigManager {
+    return this.config;
+  }
+
+  /**
+   * Get logger
+   */
+  getLogger(): Logger {
+    return this.logger;
   }
 }
