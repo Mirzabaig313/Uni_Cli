@@ -1,6 +1,9 @@
-import { CLIDetector, ProviderInfo } from './utils/detector';
-import { SubprocessManager, SpawnOptions } from './utils/subprocess';
-import { BaseProviderAdapter, Message } from './adapters/base';
+import type { ProviderInfo } from './utils/detector';
+import type { SpawnOptions } from './utils/subprocess';
+import type { Message } from './adapters/base';
+import { CLIDetector } from './utils/detector';
+import { SubprocessManager } from './utils/subprocess';
+import { BaseProviderAdapter } from './adapters/base';
 import { ClaudeAdapter } from './adapters/claude';
 import { CodexAdapter } from './adapters/codex';
 import { DroidAdapter } from './adapters/droid';
@@ -199,7 +202,7 @@ export class ProviderOrchestrator {
    */
   private selectDefaultProvider(): string | null {
     const providers = Array.from(this.availableProviders.keys());
-    return providers.length > 0 ? providers[0] : null;
+    return providers.length > 0 ? (providers[0] ?? null) : null;
   }
 
   /**

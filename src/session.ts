@@ -70,7 +70,7 @@ export class SessionManager {
     this.db.run(
       `INSERT INTO sessions (id, name, created_at, updated_at, metadata)
        VALUES (?, ?, ?, ?, ?)`,
-      [id, name || null, now, now, JSON.stringify({})]
+      [id, name ?? null, now, now, JSON.stringify({})]
     );
 
     this.currentSessionId = id;
@@ -171,7 +171,7 @@ export class SessionManager {
     this.db.run(
       `INSERT INTO sessions (id, name, created_at, updated_at, metadata)
        VALUES (?, ?, ?, ?, ?)`,
-      [newId, imported.name, now, now, JSON.stringify(imported.metadata || {})]
+      [newId, imported.name ?? null, now, now, JSON.stringify(imported.metadata || {})]
     );
 
     // Import messages

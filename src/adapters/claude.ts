@@ -1,4 +1,5 @@
-import { BaseProviderAdapter, Message } from './base';
+import type { Message } from './base';
+import { BaseProviderAdapter } from './base';
 import { SubprocessManager } from '../utils/subprocess';
 
 export class ClaudeAdapter extends BaseProviderAdapter {

@@ -181,6 +181,107 @@ program
     }
   });
 
+program
+  .command('session resume <id>')
+  .description('Resume a session by ID')
+  .option('-m, --message <text>', 'Send a message in the session')
+  .action(async (id, options) => {
+    try {
+      await initOrchestrator();
+      const session = orchestrator.getSession(id);
+      
+      if (!session) {
+        console.log(chalk.yellow('Session not found'));
+        process.exit(1);
+      }
+
+      console.log(chalk.green(`✓ Session resumed: ${session.name || 'Untitled'}`));
+      console.log(chalk.gray(`  Created: ${new Date(session.createdAt).toLocaleString()}`));
+      console.log(chalk.gray(`  Messages: ${session.messages.length}`));
+
+      if (options.message) {
+        const spinner = ora('Sending message...').start();
+        const result = await orchestrator.execute({
+          prompt: options.message,
+          sessionId: id,
+        });
+        
+        spinner.succeed('Complete');
+        console.log('\n' + chalk.cyan(result.content));
+        console.log(chalk.gray(`Provider: ${result.provider} | Latency: ${result.latency}ms`));
+      }
+    } catch (error: any) {
+      console.error(chalk.red(`Error: ${error.message}`));
+      process.exit(1);
+    }
+  });
+
+program
+  .command('session import')
+  .option('-f, --file <path>', 'Import from file')
+  .action(async (options) => {
+    try {
+      await initOrchestrator();
+      
+      let data: string;
+      
+      if (options.file) {
+        data = await Bun.file(options.file).text();
+      } else {
+        const chunks = [];
+        const reader = Bun.stdin.stream().getReader();
+        let result = await reader.read();
+        while (!result.done) {
+          chunks.push(result.value);
+          result = await reader.read();
+        }
+        data = new TextDecoder().decode(Buffer.concat(chunks));
+      }
+
+      const session = orchestrator.importSession(data);
+      console.log(chalk.green(`✓ Session imported: ${session.id}`));
+      console.log(chalk.gray(`  Name: ${session.name || 'Untitled'}`));
+      console.log(chalk.gray(`  Messages: ${session.messages.length}`));
+    } catch (error: any) {
+      console.error(chalk.red(`Error: ${error.message}`));
+      process.exit(1);
+    }
+  });
+
+program
+  .command('session show <id>')
+  .description('Show session details')
+  .action(async (id) => {
+    try {
+      await initOrchestrator();
+      const session = orchestrator.getSession(id);
+      
+      if (!session) {
+        console.log(chalk.yellow('Session not found'));
+        process.exit(1);
+      }
+
+      console.log(chalk.bold(`\nSession: ${session.name || 'Untitled'}`));
+      console.log(chalk.gray(`ID: ${session.id}`));
+      console.log(chalk.gray(`Created: ${new Date(session.createdAt).toLocaleString()}`));
+      console.log(chalk.gray(`Updated: ${new Date(session.updatedAt).toLocaleString()}`));
+      
+      if (session.messages.length > 0) {
+        console.log(chalk.bold(`\nMessages (${session.messages.length}):`));
+        for (const msg of session.messages) {
+          const role = msg.role === 'user' ? chalk.blue('User') : chalk.green('Assistant');
+          const time = new Date(msg.timestamp).toLocaleTimeString();
+          console.log(`\n  ${role} (${msg.provider}) - ${chalk.gray(time)}`);
+          const preview = msg.content.slice(0, 100).replace(/\n/g, ' ');
+          console.log(`  ${preview}${msg.content.length > 100 ? '...' : ''}`);
+        }
+      }
+    } catch (error: any) {
+      console.error(chalk.red(`Error: ${error.message}`));
+      process.exit(1);
+    }
+  });
+
 /**
  * Provider management commands
  */

@@ -1,4 +1,4 @@
-import { test, expect, beforeAll, skip } from 'bun:test';
+import { test, expect, beforeAll } from 'bun:test';
 import { GeminiProvider } from '../../src/providers/gemini';
 import { ClaudeProvider } from '../../src/providers/claude';
 
@@ -6,7 +6,8 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const CLAUDE_KEY = process.env.ANTHROPIC_API_KEY;
 const SKIP_INTEGRATION = !GEMINI_KEY || !CLAUDE_KEY;
 
-const testIfKeys = SKIP_INTEGRATION ? skip : test;
+// Skip tests if API keys not available
+const testIfKeys = SKIP_INTEGRATION ? test.skip : test;
 
 // Gemini Provider Tests
 testIfKeys('Gemini: validates credentials with valid key', async () => {
