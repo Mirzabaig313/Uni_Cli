@@ -595,6 +595,18 @@ Check your API key...
 
 ## Community Guidelines
 
+### License
+
+By contributing to Atum-CLI, you agree that your contributions will be licensed under the **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)**.
+
+This ensures that:
+- All contributions remain open source
+- Users of the software have access to the source code
+- The community benefits from all improvements
+- Atum-CLI stays free and open forever
+
+See [LICENSE.md](./LICENSE.md) for details.
+
 ### Code of Conduct
 
 We are committed to providing a welcoming and inspiring community for all.

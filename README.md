@@ -204,7 +204,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) befo
 
 ## 📄 License
 
-MIT License - see LICENSE file for details
+GNU Affero General Public License v3.0 - see LICENSE file for details
 
 ---
 

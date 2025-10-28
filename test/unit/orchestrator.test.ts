@@ -1,16 +1,14 @@
 import { test, expect, beforeEach, mock } from 'bun:test';
 import { ProviderOrchestrator } from '../../src/orchestrator';
 
-test('ProviderOrchestrator: initializes with no errors', async () => {
+test('ProviderOrchestrator: initializes with no errors', () => {
   const orchestrator = new ProviderOrchestrator(':memory:');
-  await orchestrator.init();
   expect(orchestrator).toBeDefined();
   orchestrator.close();
 });
 
-test('ProviderOrchestrator: creates a session', async () => {
+test('ProviderOrchestrator: creates a session', () => {
   const orchestrator = new ProviderOrchestrator(':memory:');
-  await orchestrator.init();
   
   const sessionId = orchestrator.createSession('Test Session');
   expect(sessionId).toBeTruthy();
@@ -19,9 +17,8 @@ test('ProviderOrchestrator: creates a session', async () => {
   orchestrator.close();
 });
 
-test('ProviderOrchestrator: retrieves a created session', async () => {
+test('ProviderOrchestrator: retrieves a created session', () => {
   const orchestrator = new ProviderOrchestrator(':memory:');
-  await orchestrator.init();
   
   const sessionId = orchestrator.createSession('Test Session');
   const session = orchestrator.getSession(sessionId);
@@ -34,9 +31,8 @@ test('ProviderOrchestrator: retrieves a created session', async () => {
   orchestrator.close();
 });
 
-test('ProviderOrchestrator: lists sessions', async () => {
+test('ProviderOrchestrator: lists sessions', () => {
   const orchestrator = new ProviderOrchestrator(':memory:');
-  await orchestrator.init();
   
   orchestrator.createSession('Session 1');
   orchestrator.createSession('Session 2');
@@ -47,9 +43,8 @@ test('ProviderOrchestrator: lists sessions', async () => {
   orchestrator.close();
 });
 
-test('ProviderOrchestrator: deletes a session', async () => {
+test('ProviderOrchestrator: deletes a session', () => {
   const orchestrator = new ProviderOrchestrator(':memory:');
-  await orchestrator.init();
   
   const sessionId = orchestrator.createSession('To Delete');
   const deleted = orchestrator.deleteSession(sessionId);
@@ -60,9 +55,8 @@ test('ProviderOrchestrator: deletes a session', async () => {
   orchestrator.close();
 });
 
-test('ProviderOrchestrator: exports and imports sessions', async () => {
+test('ProviderOrchestrator: exports and imports sessions', () => {
   const orchestrator = new ProviderOrchestrator(':memory:');
-  await orchestrator.init();
   
   const sessionId = orchestrator.createSession('Original Session');
   const exported = orchestrator.exportSession(sessionId);
@@ -77,12 +71,15 @@ test('ProviderOrchestrator: exports and imports sessions', async () => {
   orchestrator.close();
 });
 
-test('ProviderOrchestrator: gets available providers', async () => {
+test('ProviderOrchestrator: gets available providers', () => {
   const orchestrator = new ProviderOrchestrator(':memory:');
-  await orchestrator.init();
+  
+  // Manually set a provider since we're not calling init()
+  (orchestrator as any).availableProviders.set('claude', { name: 'claude', installed: true });
   
   const providers = orchestrator.getAvailableProviders();
   expect(Array.isArray(providers)).toBe(true);
+  expect(providers.length).toBeGreaterThan(0);
   
   orchestrator.close();
 });

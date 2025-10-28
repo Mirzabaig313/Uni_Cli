@@ -113,20 +113,24 @@ export class ProviderOrchestrator {
       // Select provider
       const provider = options.provider || this.selectDefaultProvider();
       if (!provider) {
-        throw new UnifiedError(
+        const error = new UnifiedError(
           ErrorType.PROVIDER_NOT_FOUND,
           'No provider specified and none available',
           false
         );
+        this.logger.error('No provider available', error);
+        throw error;
       }
 
       if (!this.availableProviders.has(provider)) {
-        throw new UnifiedError(
+        const error = new UnifiedError(
           ErrorType.PROVIDER_UNAVAILABLE,
           `Provider ${provider} is not available`,
           false,
           { provider }
         );
+        this.logger.error('Provider unavailable', error);
+        throw error;
       }
 
       // Get adapter
