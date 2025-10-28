@@ -206,62 +206,98 @@ export class ProviderOrchestrator {
   }
 
   /**
-   * Stream execution (for supported providers)
+   * Stream execution (for supported providers) with error handling
    */
   async *streamExecute(options: OrchestrationOptions): AsyncGenerator<string> {
-    // Load session if provided
-    let sessionContext: Message[] | undefined;
-    if (options.sessionId) {
-      const session = this.sessionManager.getSession(options.sessionId);
-      if (session) {
+    let fullContent = '';
+
+    try {
+      // Load session if provided
+      let sessionContext: Message[] | undefined;
+      if (options.sessionId) {
+        const session = this.sessionManager.getSession(options.sessionId);
+        if (!session) {
+          throw new UnifiedError(
+            ErrorType.SESSION_NOT_FOUND,
+            `Session ${options.sessionId} not found`,
+            false,
+            { sessionId: options.sessionId }
+          );
+        }
         sessionContext = session.messages;
       }
-    }
 
-    // Select provider
-    const provider = options.provider || this.selectDefaultProvider();
-    if (!provider) {
-      throw new Error('No provider specified and none available');
-    }
+      // Select provider
+      const provider = options.provider || this.selectDefaultProvider();
+      if (!provider) {
+        throw new UnifiedError(
+          ErrorType.PROVIDER_NOT_FOUND,
+          'No provider specified and none available',
+          false
+        );
+      }
 
-    // Get adapter
-    const adapter = this.adapters.get(provider);
-    if (!adapter) {
-      throw new Error(`No adapter for provider ${provider}`);
-    }
+      if (!this.availableProviders.has(provider)) {
+        throw new UnifiedError(
+          ErrorType.PROVIDER_UNAVAILABLE,
+          `Provider ${provider} is not available`,
+          false,
+          { provider }
+        );
+      }
 
-    if (!adapter.supportsStreaming) {
-      throw new Error(`Provider ${provider} does not support streaming`);
-    }
+      // Get adapter
+      const adapter = this.adapters.get(provider);
+      if (!adapter) {
+        throw new UnifiedError(
+          ErrorType.PROVIDER_NOT_FOUND,
+          `No adapter for provider ${provider}`,
+          false,
+          { provider }
+        );
+      }
 
-    // Format command
-    const args = adapter.formatCommand(options.prompt, sessionContext);
+      if (!adapter.supportsStreaming) {
+        throw new UnifiedError(
+          ErrorType.COMMAND_FAILED,
+          `Provider ${provider} does not support streaming`,
+          false,
+          { provider }
+        );
+      }
 
-    // Stream execution
-    let fullContent = '';
-    for await (const chunk of this.subprocess.streamExecution({
-      command: adapter.command,
-      args,
-    })) {
-      fullContent += chunk;
-      yield chunk;
-    }
+      // Format command
+      const args = adapter.formatCommand(options.prompt, sessionContext);
 
-    // Update session if provided
-    if (options.sessionId) {
-      const parsedContent = adapter.parseResponse(fullContent);
+      // Stream execution with timeout
+      for await (const chunk of this.subprocess.streamExecution({
+        command: adapter.command,
+        args,
+        timeout: 30000, // 30 second timeout
+      })) {
+        fullContent += chunk;
+        yield chunk;
+      }
 
-      this.sessionManager.addMessage(options.sessionId, {
-        role: 'user',
-        content: options.prompt,
-        provider,
-      });
+      // Update session if provided
+      if (options.sessionId) {
+        const parsedContent = adapter.parseResponse(fullContent);
 
-      this.sessionManager.addMessage(options.sessionId, {
-        role: 'assistant',
-        content: parsedContent,
-        provider,
-      });
+        this.sessionManager.addMessage(options.sessionId, {
+          role: 'user',
+          content: options.prompt,
+          provider,
+        });
+
+        this.sessionManager.addMessage(options.sessionId, {
+          role: 'assistant',
+          content: parsedContent,
+          provider,
+        });
+      }
+    } catch (error) {
+      this.logger.error('Streaming execution failed', error as Error);
+      throw error;
     }
   }
 

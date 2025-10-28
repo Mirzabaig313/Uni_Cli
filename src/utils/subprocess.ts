@@ -66,7 +66,7 @@ export class SubprocessManager {
   }
 
   /**
-   * Stream command output in real-time
+   * Stream command output in real-time with error handling
    */
   async *streamExecution(options: SpawnOptions): AsyncGenerator<string> {
     const proc = spawn(options.command, options.args, {
@@ -75,15 +75,59 @@ export class SubprocessManager {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 
-    const timeout = options.timeout ? setTimeout(() => {
-      proc.kill();
-    }, options.timeout) : undefined;
+    let timedOut = false;
+    let hasError = false;
+    let errorMessage = '';
 
-    for await (const chunk of proc.stdout || []) {
-      yield chunk.toString();
+    // Handle stderr
+    if (proc.stderr) {
+      proc.stderr.on('data', (data) => {
+        errorMessage += data.toString();
+      });
     }
 
-    if (timeout) clearTimeout(timeout);
+    // Set timeout if specified
+    const timeout = options.timeout
+      ? setTimeout(() => {
+          timedOut = true;
+          proc.kill('SIGTERM');
+        }, options.timeout)
+      : undefined;
+
+    try {
+      // Stream stdout chunks
+      if (proc.stdout) {
+        for await (const chunk of proc.stdout) {
+          yield chunk.toString();
+        }
+      }
+
+      // Wait for process to close and check exit code
+      const exitCode = await new Promise<number>((resolve) => {
+        proc.on('close', (code) => {
+          resolve(code || 0);
+        });
+        proc.on('error', () => {
+          hasError = true;
+          resolve(1);
+        });
+      });
+
+      // Check for timeout
+      if (timedOut) {
+        throw new Error(`Stream timed out after ${options.timeout}ms`);
+      }
+
+      // Check for command errors
+      if (exitCode !== 0 && errorMessage) {
+        throw new Error(`Command failed (exit ${exitCode}): ${errorMessage}`);
+      }
+    } catch (error) {
+      proc.kill();
+      throw error;
+    } finally {
+      if (timeout) clearTimeout(timeout);
+    }
   }
 
   /**
